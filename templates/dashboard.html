@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | FraudShield{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <!-- Stat Cards -->
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card card-total">
+      <div class="stat-icon icon-total"><i class="fas fa-file-alt"></i></div>
+      <div class="stat-value">{{ total_claims }}</div>
+      <div class="stat-label">Total Claims Submitted</div>
+      <div class="stat-trend">
+        <i class="fas fa-arrow-up trend-up"></i>
+        <span style="color:var(--text-muted)">All time</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card card-fraud">
+      <div class="stat-icon icon-fraud"><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="stat-value" style="color:var(--accent)">{{ fraud_claims }}</div>
+      <div class="stat-label">Fraudulent Claims</div>
+      <div class="stat-trend">
+        <span class="badge-pill badge-fraud">{{ fraud_rate }}% fraud rate</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card card-legit">
+      <div class="stat-icon icon-legit"><i class="fas fa-check-circle"></i></div>
+      <div class="stat-value" style="color:var(--success)">{{ legit_claims }}</div>
+      <div class="stat-label">Legitimate Claims</div>
+      <div class="stat-trend">
+        <span class="badge-pill badge-legit">{{ 100 - fraud_rate }}% legitimate</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card card-pending">
+      <div class="stat-icon icon-pending"><i class="fas fa-clock"></i></div>
+      <div class="stat-value" style="color:var(--warning)">{{ pending_claims }}</div>
+      <div class="stat-label">Pending Review</div>
+      <div class="stat-trend">
+        <span class="badge-pill badge-invest">{{ under_inv }} under investigation</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Monthly Trend Chart -->
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-chart-bar me-2" style="color:var(--primary-light)"></i>Monthly Claim Trends</h5>
+        <span style="font-size:12px; color:var(--text-muted)">Last 6 months</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fraud/Legit Gauge -->
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-pie-chart me-2" style="color:var(--accent)"></i>Fraud Distribution</h5>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:220px">
+          <canvas id="gaugeChart" 
+                  data-total="{{ total_claims }}"
+                  data-fraud="{{ fraud_claims }}"></canvas>
+        </div>
+        <div class="d-flex justify-content-around mt-3">
+          <div class="text-center">
+            <div style="font-size:22px; font-weight:700; color:var(--accent); font-family:'DM Serif Display',serif">{{ fraud_claims }}</div>
+            <div style="font-size:11px; color:var(--text-muted); font-weight:600">FRAUDULENT</div>
+          </div>
+          <div style="width:1px; background:var(--border)"></div>
+          <div class="text-center">
+            <div style="font-size:22px; font-weight:700; color:var(--success); font-family:'DM Serif Display',serif">{{ legit_claims }}</div>
+            <div style="font-size:11px; color:var(--text-muted); font-weight:600">LEGITIMATE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Policy Type Distribution -->
+  <div class="col-xl-5">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-th-large me-2" style="color:var(--info)"></i>Claims by Policy Type</h5>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:240px">
+          <canvas id="policyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risk Distribution -->
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-thermometer-half me-2" style="color:var(--warning)"></i>Risk Level Distribution</h5>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:240px">
+          <canvas id="riskChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ML Model Performance -->
+  <div class="col-xl-3">
+    <div class="card h-100">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-brain me-2" style="color:var(--success)"></i>Model Info</h5>
+      </div>
+      <div class="card-body">
+        {% if model_info %}
+        <div class="mb-3 p-3 rounded-3" style="background:var(--surface-alt)">
+          <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.8px">Active Model</div>
+          <div style="font-size:14px; font-weight:700; color:var(--primary); margin-top:4px">{{ model_info.name }}</div>
+        </div>
+        {% if model_info.metrics %}
+        <div class="d-grid gap-2">
+          {% for key, val in model_info.metrics.items() %}
+          <div class="metric-card">
+            <div class="metric-value">{{ "%.1f"|format(val*100) }}%</div>
+            <div class="metric-label">{{ key | title }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-4" style="color:var(--text-muted)">
+          <i class="fas fa-exclamation-circle" style="font-size:32px; margin-bottom:12px; display:block; color:var(--warning)"></i>
+          <p style="font-size:13px">No model loaded.<br>Run <code>train_model.py</code></p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Claims Table -->
+<div class="table-container">
+  <div class="p-4 d-flex align-items-center justify-content-between border-bottom">
+    <h5 class="card-title mb-0"><i class="fas fa-history me-2" style="color:var(--primary-light)"></i>Recent Claims</h5>
+    <a href="{{ url_for('claims') }}" class="btn btn-outline-primary btn-sm">
+      View All <i class="fas fa-arrow-right ms-1"></i>
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Claim ID</th>
+          <th>Policy Holder</th>
+          <th>Amount</th>
+          <th>Type</th>
+          <th>Prediction</th>
+          <th>Risk</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for claim in recent_claims %}
+        <tr>
+          <td>
+            <a href="{{ url_for('claim_detail', claim_id=claim.id) }}" 
+               style="color:var(--primary); font-weight:600; text-decoration:none">
+              {{ claim.claim_id }}
+            </a>
+          </td>
+          <td>{{ claim.policy_holder_name }}</td>
+          <td style="font-weight:600">${{ "{:,.2f}".format(claim.claim_amount|float) }}</td>
+          <td>{{ claim.policy_type }}</td>
+          <td>
+            <span class="badge-pill {{ 'badge-fraud' if claim.fraud_prediction == 'Fraudulent' else 'badge-legit' }}">
+              <i class="fas {{ 'fa-exclamation-triangle' if claim.fraud_prediction == 'Fraudulent' else 'fa-check' }} me-1"></i>
+              {{ claim.fraud_prediction or 'Pending' }}
+            </span>
+          </td>
+          <td>
+            {% if claim.risk_level %}
+            <span class="badge-pill badge-{{ claim.risk_level | lower }}">{{ claim.risk_level }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <span class="badge-pill 
+              {% if claim.status == 'Approved' %}badge-approved
+              {% elif claim.status == 'Rejected' %}badge-rejected
+              {% elif claim.status == 'Under Investigation' %}badge-invest
+              {% else %}badge-pending{% endif %}">
+              {{ claim.status }}
+            </span>
+          </td>
+          <td style="color:var(--text-muted); font-size:13px">{{ claim.created_at.strftime('%b %d, %Y') }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center py-4" style="color:var(--text-muted)">
+            <i class="fas fa-inbox" style="font-size:24px; margin-bottom:8px; display:block"></i>
+            No claims submitted yet. <a href="{{ url_for('submit_claim') }}">Submit the first claim</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const monthlyData = {{ monthly_data | safe }};
+  const policyStats = {{ policy_stats | safe }};
+  const riskStats   = {{ risk_stats | safe }};
+  initDashboardCharts(monthlyData, policyStats, riskStats);
+</script>
+{% endblock %}

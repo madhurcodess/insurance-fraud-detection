@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Submit Claim | FraudShield{% endblock %}
+{% block page_title %}Submit New Claim{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Submit Claim</li>{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <form method="POST" action="{{ url_for('submit_claim') }}" id="claimForm">
+
+      <!-- Policyholder Info -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <div class="section-icon"><i class="fas fa-user"></i></div>
+          <h5>Policyholder Information</h5>
+        </div>
+        <div class="form-section-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full Name <span style="color:var(--accent)">*</span></label>
+              <input type="text" class="form-control" name="policy_holder_name" required placeholder="Jane Doe">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-control" name="policy_holder_email" placeholder="jane@email.com">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Phone Number</label>
+              <input type="tel" class="form-control" name="policy_holder_phone" placeholder="+1 234 567 8900">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Age <span style="color:var(--accent)">*</span></label>
+              <input type="number" class="form-control" name="age" id="age" min="18" max="100"
+                     required placeholder="35" oninput="triggerLivePredict()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Gender</label>
+              <select class="form-select" name="gender" id="gender" onchange="triggerLivePredict()">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Marital Status</label>
+              <select class="form-select" name="marital_status" id="marital_status" onchange="triggerLivePredict()">
+                <option value="Single">Single</option>
+                <option value="Married">Married</option>
+                <option value="Divorced">Divorced</option>
+                <option value="Widowed">Widowed</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Previous Claims</label>
+              <input type="number" class="form-control" name="previous_claims" id="previous_claims"
+                     min="0" max="50" value="0" oninput="triggerLivePredict()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Months as Customer</label>
+              <input type="number" class="form-control" name="months_as_customer" id="months_as_customer"
+                     min="1" value="24" oninput="triggerLivePredict()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Claim Details -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <div class="section-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+          <h5>Claim Details</h5>
+        </div>
+        <div class="form-section-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Claim Amount (USD) <span style="color:var(--accent)">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text" style="border-radius:8px 0 0 8px; background:var(--bg); border-color:var(--border)">$</span>
+                <input type="number" class="form-control" name="claim_amount" id="claim_amount"
+                       step="0.01" min="1" required placeholder="5000.00"
+                       oninput="triggerLivePredict()" style="border-radius:0 8px 8px 0">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Claim Date <span style="color:var(--accent)">*</span></label>
+              <input type="date" class="form-control" name="claim_date"
+                     value="{{ today }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Policy Type <span style="color:var(--accent)">*</span></label>
+              <select class="form-select" name="policy_type" id="policy_type" required onchange="triggerLivePredict()">
+                <option value="">Select type...</option>
+                <option value="Auto">Auto Insurance</option>
+                <option value="Health">Health Insurance</option>
+                <option value="Property">Property Insurance</option>
+                <option value="Life">Life Insurance</option>
+                <option value="Travel">Travel Insurance</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Annual Premium (USD)</label>
+              <input type="number" class="form-control" name="policy_annual_premium" id="policy_annual_premium"
+                     value="900" oninput="triggerLivePredict()">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Location of Incident</label>
+              <input type="text" class="form-control" name="location" placeholder="City, State">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Accident / Incident Description</label>
+              <textarea class="form-control" name="accident_description" rows="3"
+                placeholder="Describe what happened in detail..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Incident Details -->
+      <div class="form-section">
+        <div class="form-section-header">
+          <div class="section-icon"><i class="fas fa-car-crash"></i></div>
+          <h5>Incident Details</h5>
+        </div>
+        <div class="form-section-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Incident Severity</label>
+              <select class="form-select" name="incident_severity" id="incident_severity" onchange="triggerLivePredict()">
+                <option value="Minor">Minor</option>
+                <option value="Major">Major</option>
+                <option value="Total Loss">Total Loss</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Number of Witnesses</label>
+              <input type="number" class="form-control" name="witnesses" id="witnesses"
+                     min="0" max="20" value="0" oninput="triggerLivePredict()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Vehicle Age (years)</label>
+              <input type="number" class="form-control" name="vehicle_age" id="vehicle_age"
+                     min="0" max="50" value="0" oninput="triggerLivePredict()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Capital Gains</label>
+              <input type="number" class="form-control" name="capital_gains" id="capital_gains"
+                     min="0" value="0" oninput="triggerLivePredict()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Capital Loss</label>
+              <input type="number" class="form-control" name="capital_loss" id="capital_loss"
+                     min="0" value="0" oninput="triggerLivePredict()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Umbrella Limit</label>
+              <select class="form-select" name="umbrella_limit" id="umbrella_limit" onchange="triggerLivePredict()">
+                <option value="0">None</option>
+                <option value="1000000">$1,000,000</option>
+                <option value="2000000">$2,000,000</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <div class="form-check" style="padding:12px 16px; background:var(--surface-alt); border-radius:8px; border:1px solid var(--border)">
+                <input class="form-check-input" type="checkbox" name="authorities_contacted"
+                       id="authorities_contacted" onchange="triggerLivePredict()">
+                <label class="form-check-label" for="authorities_contacted" style="font-size:14px; font-weight:500">
+                  <i class="fas fa-shield-alt me-2" style="color:var(--primary)"></i>
+                  Authorities were contacted (Police / Fire / Emergency Services)
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-3">
+        <button type="submit" class="btn btn-primary px-5 py-3" style="font-size:15px">
+          <i class="fas fa-paper-plane me-2"></i>Submit Claim for Analysis
+        </button>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary py-3 px-4">
+          <i class="fas fa-arrow-left me-2"></i>Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Right Panel: Live Preview -->
+  <div class="col-xl-4">
+    <div class="card" style="position:sticky; top:80px">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-robot me-2" style="color:var(--primary-light)"></i>Live AI Analysis</h5>
+        <span class="badge-pill badge-invest" style="font-size:11px">Real-time</span>
+      </div>
+      <div class="card-body">
+        <!-- Prediction Box -->
+        <div id="predictionBox" class="prediction-box"></div>
+
+        <div id="waitingMsg" style="text-align:center; padding:32px 16px; color:var(--text-muted)">
+          <i class="fas fa-brain" style="font-size:40px; color:var(--border); display:block; margin-bottom:16px"></i>
+          <p style="font-size:14px; line-height:1.6">
+            Enter claim amount and details to see<br>
+            <strong>real-time fraud prediction</strong>
+          </p>
+        </div>
+
+        <hr style="border-color:var(--border)">
+
+        <!-- Tips -->
+        <div style="font-size:12px; color:var(--text-muted)">
+          <div style="font-weight:600; margin-bottom:8px; color:var(--text)">Fraud Indicators:</div>
+          <div class="d-flex flex-column gap-1">
+            <span><i class="fas fa-circle" style="font-size:6px; color:var(--accent); margin-right:6px"></i>High claim amounts relative to premium</span>
+            <span><i class="fas fa-circle" style="font-size:6px; color:var(--accent); margin-right:6px"></i>Multiple previous claims</span>
+            <span><i class="fas fa-circle" style="font-size:6px; color:var(--accent); margin-right:6px"></i>Total loss severity with no witnesses</span>
+            <span><i class="fas fa-circle" style="font-size:6px; color:var(--accent); margin-right:6px"></i>No authorities contacted</span>
+            <span><i class="fas fa-circle" style="font-size:6px; color:var(--accent); margin-right:6px"></i>Short customer tenure</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('predictionBox').addEventListener('DOMNodeInserted', function() {
+    if (this.style.display === 'block') {
+      document.getElementById('waitingMsg').style.display = 'none';
+    }
+  });
+
+  // Set today's date
+  document.querySelector('input[name="claim_date"]').value = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

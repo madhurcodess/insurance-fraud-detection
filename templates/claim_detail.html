@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}{{ claim.claim_id }} | FraudShield{% endblock %}
+{% block page_title %}Claim Details{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('claims') }}">Claims</a></li>
+<li class="breadcrumb-item active">{{ claim.claim_id }}</li>
+{% endblock %}
+
+{% block content %}
+{% set prob = (claim.fraud_probability|float * 100)|round(1) if claim.fraud_probability else 0 %}
+{% set is_fraud = claim.fraud_prediction == 'Fraudulent' %}
+{% set fraud_color = '#e53935' if is_fraud else '#00897b' %}
+
+<div class="row g-4">
+  <!-- Left: Claim Info -->
+  <div class="col-xl-8">
+
+    <!-- ML Result Banner -->
+    <div class="mb-4 p-4 rounded-3" style="background:{{ 'rgba(229,57,53,0.06)' if is_fraud else 'rgba(0,137,123,0.06)' }};
+         border: 1.5px solid {{ 'rgba(229,57,53,0.3)' if is_fraud else 'rgba(0,137,123,0.3)' }}">
+      <div class="d-flex align-items-center gap-4 flex-wrap">
+        <div style="font-size:48px; color:{{ fraud_color }}">
+          <i class="fas {{ 'fa-exclamation-triangle' if is_fraud else 'fa-shield-check' }}"></i>
+        </div>
+        <div style="flex:1">
+          <div style="font-family:'DM Serif Display',serif; font-size:26px; color:{{ fraud_color }}; line-height:1">
+            {{ claim.fraud_prediction or 'Unanalyzed' }}
+          </div>
+          <div style="font-size:14px; color:var(--text-muted); margin-top:4px">
+            ML Model Prediction
+            {% if claim.risk_level %}
+            · <span class="badge-pill badge-{{ claim.risk_level|lower }}">{{ claim.risk_level }} Risk</span>
+            {% endif %}
+          </div>
+          {% if claim.fraud_probability %}
+          <div class="mt-2">
+            <div class="d-flex align-items-center gap-2">
+              <div class="prob-bar" style="width:200px; height:8px">
+                <div class="prob-fill" style="width:{{ prob }}%; background:{{ fraud_color }}; height:8px; border-radius:4px"></div>
+              </div>
+              <span style="font-size:15px; font-weight:700; color:{{ fraud_color }}">{{ prob }}% fraud probability</span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        <div>
+          <div class="badge-pill
+            {% if claim.status == 'Approved' %}badge-approved
+            {% elif claim.status == 'Rejected' %}badge-rejected
+            {% elif claim.status == 'Under Investigation' %}badge-invest
+            {% else %}badge-pending{% endif %}"
+            style="font-size:13px; padding:6px 14px">
+            {{ claim.status }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Policyholder Info -->
+    <div class="form-section mb-4">
+      <div class="form-section-header">
+        <div class="section-icon"><i class="fas fa-user"></i></div>
+        <h5>Policyholder Information</h5>
+      </div>
+      <div class="form-section-body">
+        <div class="detail-info-grid">
+          <div class="detail-field">
+            <label>Full Name</label>
+            <span>{{ claim.policy_holder_name }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Email</label>
+            <span>{{ claim.policy_holder_email or '—' }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Phone</label>
+            <span>{{ claim.policy_holder_phone or '—' }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Age</label>
+            <span>{{ claim.age or '—' }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Gender</label>
+            <span>{{ claim.gender or '—' }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Marital Status</label>
+            <span>{{ claim.marital_status or '—' }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Previous Claims</label>
+            <span style="{{ 'color:var(--accent); font-weight:700' if (claim.previous_claims or 0) > 2 else '' }}">
+              {{ claim.previous_claims or 0 }}
+              {% if (claim.previous_claims or 0) > 2 %}
+              <i class="fas fa-exclamation-circle ms-1" style="color:var(--warning)"></i>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Claim Details -->
+    <div class="form-section mb-4">
+      <div class="form-section-header">
+        <div class="section-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+        <h5>Claim Details</h5>
+      </div>
+      <div class="form-section-body">
+        <div class="detail-info-grid">
+          <div class="detail-field">
+            <label>Claim ID</label>
+            <span style="font-family:monospace; font-weight:700; color:var(--primary)">{{ claim.claim_id }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Claim Amount</label>
+            <span style="font-size:18px; font-weight:700; color:var(--text); font-family:'DM Serif Display',serif">
+              ${{ "{:,.2f}".format(claim.claim_amount|float) }}
+            </span>
+          </div>
+          <div class="detail-field">
+            <label>Claim Date</label>
+            <span>{{ claim.claim_date.strftime('%B %d, %Y') }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Policy Type</label>
+            <span>{{ claim.policy_type }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Location</label>
+            <span>{{ claim.location or '—' }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Submitted</label>
+            <span>{{ claim.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+          </div>
+        </div>
+        {% if claim.accident_description %}
+        <div class="mt-3 pt-3" style="border-top:1px solid var(--border)">
+          <label class="form-label" style="font-size:11px; letter-spacing:0.8px; text-transform:uppercase">Accident Description</label>
+          <p style="font-size:14px; color:var(--text); line-height:1.7; margin:0">{{ claim.accident_description }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Incident Details -->
+    <div class="form-section mb-4">
+      <div class="form-section-header">
+        <div class="section-icon"><i class="fas fa-car-crash"></i></div>
+        <h5>Incident Details</h5>
+      </div>
+      <div class="form-section-body">
+        <div class="detail-info-grid">
+          <div class="detail-field">
+            <label>Severity</label>
+            <span class="badge-pill
+              {% if claim.incident_severity == 'Total Loss' %}badge-fraud
+              {% elif claim.incident_severity == 'Major' %}badge-medium
+              {% else %}badge-low{% endif %}">
+              {{ claim.incident_severity }}
+            </span>
+          </div>
+          <div class="detail-field">
+            <label>Witnesses</label>
+            <span>{{ claim.witnesses or 0 }}</span>
+          </div>
+          <div class="detail-field">
+            <label>Vehicle Age</label>
+            <span>{{ claim.vehicle_age or 0 }} years</span>
+          </div>
+          <div class="detail-field">
+            <label>Authorities Contacted</label>
+            <span>
+              {% if claim.authorities_contacted %}
+                <i class="fas fa-check-circle" style="color:var(--success)"></i> Yes
+              {% else %}
+                <i class="fas fa-times-circle" style="color:var(--accent)"></i> No
+              {% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: Status & Actions -->
+  <div class="col-xl-4">
+
+    <!-- Update Status Form -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-edit me-2"></i>Update Status</h5>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('update_claim', claim_id=claim.id) }}">
+          <div class="mb-3">
+            <label class="form-label">New Status</label>
+            <select name="status" class="form-select">
+              <option value="Pending" {{ 'selected' if claim.status == 'Pending' }}>⏳ Pending</option>
+              <option value="Under Investigation" {{ 'selected' if claim.status == 'Under Investigation' }}>🔍 Under Investigation</option>
+              <option value="Approved" {{ 'selected' if claim.status == 'Approved' }}>✅ Approved</option>
+              <option value="Rejected" {{ 'selected' if claim.status == 'Rejected' }}>❌ Rejected</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Investigation Notes</label>
+            <textarea name="notes" class="form-control" rows="3" placeholder="Add notes...">{{ claim.notes or '' }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fas fa-save me-2"></i>Update Status
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Review Info -->
+    {% if claim.reviewed_by %}
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-user-check me-2"></i>Review Info</h5>
+      </div>
+      <div class="card-body">
+        <div class="detail-field mb-2">
+          <label>Reviewed By</label>
+          <span>{{ reviewer.full_name if reviewer else '—' }}</span>
+        </div>
+        <div class="detail-field mb-2">
+          <label>Reviewed At</label>
+          <span>{{ claim.reviewed_at.strftime('%b %d, %Y %H:%M') if claim.reviewed_at else '—' }}</span>
+        </div>
+        {% if claim.notes %}
+        <div class="detail-field">
+          <label>Notes</label>
+          <span style="font-size:13px; line-height:1.6">{{ claim.notes }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Submitted By -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-info-circle me-2"></i>Submission Info</h5>
+      </div>
+      <div class="card-body">
+        <div class="detail-field mb-2">
+          <label>Submitted By</label>
+          <span>{{ submitter.full_name if submitter else '—' }}</span>
+        </div>
+        <div class="detail-field">
+          <label>Submitted At</label>
+          <span>{{ claim.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('claims') }}" class="btn btn-outline-primary flex-1">
+        <i class="fas fa-arrow-left me-1"></i>Back
+      </a>
+      <a href="{{ url_for('export_pdf') }}" class="btn btn-outline-primary">
+        <i class="fas fa-file-pdf"></i>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
